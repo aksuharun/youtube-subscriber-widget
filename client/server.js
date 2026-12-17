@@ -9,17 +9,18 @@ dotenv.config()
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
+const distDir = path.join(__dirname, 'dist')
 
 const app = express()
 const port = process.env.PORT || 8080
 const apiUrl = process.env.API_URL || 'http://localhost:3000'
 
-// Serve static files
-app.use(express.static(__dirname))
+// Serve built static assets
+app.use(express.static(distDir))
 
-// Handle all routes by serving index.html with injected config
+// Handle all routes by serving dist/index.html with injected config
 app.get('*', (req, res) => {
-    const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf-8')
+    const html = fs.readFileSync(path.join(distDir, 'index.html'), 'utf-8')
     const injectedHtml = html.replace(
         '</head>',
         `<script>window.ENV = { API_URL: "${apiUrl}" };</script></head>`
@@ -29,4 +30,4 @@ app.get('*', (req, res) => {
 
 app.listen(port, () => {
     console.log(`Client server running at http://localhost:${port}`)
-}) 
+})

@@ -3,12 +3,16 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "start": "node --watch server.js"
+    "start": "varlock run -- node server.js",
+    "dev": "varlock run -- node --watch server.js"
   },
   "dependencies": {
+    "@varlock/keepass-plugin": "^1.0.0",
     "cors": "^2.8.5",
-    "dotenv": "^16.4.7",
     "express": "^4.18.3",
     "googleapis": "^133.0.0"
+  },
+  "devDependencies": {
+    "varlock": "^1.3.0"
   }
 }

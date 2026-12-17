@@ -1,37 +1,48 @@
 import express from 'express'
-import { google } from 'googleapis'
+import {
+    getActiveLiveVideo,
+    getChannelName,
+    getChannelProfilePicture,
+    getChannelSubscriberCount
+} from '../services/channel-service.js'
+
 const router = express.Router()
 
-// Initialize YouTube API client
-const youtube = google.youtube({
-    version: 'v3',
-    auth: process.env.YOUTUBE_API_KEY
-})
+// Get active live video ID for a channel
+router.get('/live/:channelId', async (req, res) => {
+    try {
+        const { channelId } = req.params
+        const result = await getActiveLiveVideo(channelId)
 
-console.log('YouTube API Key:', process.env.YOUTUBE_API_KEY ? 'Present' : 'Missing')
+        if (!result.channelFound) {
+            return res.status(404).json({ error: 'Channel not found' })
+        }
+
+        res.json({
+            channelId,
+            live: Boolean(result.videoId),
+            videoId: result.videoId,
+            timestamp: new Date().toISOString()
+        })
+    } catch (error) {
+        console.error('Error checking active live video:', error)
+        res.status(500).json({ error: 'Failed to check active live video' })
+    }
+})
 
 // Get subscriber count for a channel
 router.get('/subscribers/:channelId', async (req, res) => {
     try {
         const { channelId } = req.params
-        console.log('Fetching subscribers for channel:', channelId)
-        
-        const response = await youtube.channels.list({
-            part: 'statistics',
-            id: channelId
-        })
+        const subscriberCount = await getChannelSubscriberCount(channelId)
 
-        console.log('YouTube API Response:', response.data)
-
-        if (!response.data.items || response.data.items.length === 0) {
-            console.log('No channel found for ID:', channelId)
+        if (subscriberCount === null) {
             return res.status(404).json({ error: 'Channel not found' })
         }
 
-        const subscriberCount = response.data.items[0].statistics.subscriberCount
         res.json({
             channelId,
-            subscriberCount: parseInt(subscriberCount),
+            subscriberCount,
             timestamp: new Date().toISOString()
         })
     } catch (error) {
@@ -45,17 +56,12 @@ router.get('/subscribers/:channelId', async (req, res) => {
 router.get('/name/:channelId', async (req, res) => {
     try {
         const { channelId } = req.params
-        
-        const response = await youtube.channels.list({
-            part: 'snippet',
-            id: channelId
-        })
+        const channelName = await getChannelName(channelId)
 
-        if (!response.data.items || response.data.items.length === 0) {
+        if (!channelName) {
             return res.status(404).json({ error: 'Channel not found' })
         }
 
-        const channelName = response.data.items[0].snippet.title
         res.json({
             channelId,
             channelName,
@@ -71,17 +77,12 @@ router.get('/name/:channelId', async (req, res) => {
 router.get('/picture/:channelId', async (req, res) => {
     try {
         const { channelId } = req.params
-        
-        const response = await youtube.channels.list({
-            part: 'snippet',
-            id: channelId
-        })
+        const profilePicture = await getChannelProfilePicture(channelId)
 
-        if (!response.data.items || response.data.items.length === 0) {
+        if (!profilePicture) {
             return res.status(404).json({ error: 'Channel not found' })
         }
 
-        const profilePicture = response.data.items[0].snippet.thumbnails.default.url
         res.json({
             channelId,
             profilePicture,
@@ -93,4 +94,4 @@ router.get('/picture/:channelId', async (req, res) => {
     }
 })
 
-export default router 
+export default router

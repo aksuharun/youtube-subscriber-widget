@@ -1,0 +1,446 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Arial', sans-serif;
+    background: transparent;
+    overflow: hidden;
+}
+
+.confetti-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 999;
+}
+
+/* =========================================================
+   SHARED WIDGET THEME TOKENS (All 3 Widgets)
+   ========================================================= */
+.youtube-widget {
+    font-family: 'Arial', sans-serif;
+    --widget-background: rgba(0, 0, 0, 0.7);
+    --widget-backdrop-filter: blur(5px);
+    --widget-text-color: #fff;
+    --widget-muted-color: #aaa;
+    --widget-track-bg: rgba(255, 255, 255, 0.16);
+    --widget-accent: #f5a623;
+    --widget-nudge-color: #fbbf24;
+    --widget-blue: #60a5fa;
+    --widget-blue-solid: #3b82f6;
+    --widget-error-color: #ff6b6b;
+}
+
+.youtube-widget[data-theme='light'] {
+    --widget-background: rgba(255, 255, 255, 0.9);
+    --widget-text-color: #000;
+    --widget-muted-color: #666;
+    --widget-track-bg: rgba(0, 0, 0, 0.1);
+    --widget-accent: #f59e0b;
+    --widget-nudge-color: #c25e00;
+    --widget-blue: #2563eb;
+    --widget-blue-solid: #2563eb;
+    --widget-error-color: #cc0000;
+}
+
+.youtube-widget[data-theme='transparent'] {
+    --widget-background: transparent;
+    --widget-backdrop-filter: none;
+    --widget-text-color: #fff;
+    --widget-muted-color: #ccc;
+    --widget-track-bg: rgba(255, 255, 255, 0.22);
+}
+
+/* =========================================================
+   SUBSCRIBERS WIDGET
+   ========================================================= */
+.widget-container {
+    display: flex;
+    align-items: center;
+    max-width: 400px;
+    min-width: 200px;
+    gap: 12px;
+    background: var(--widget-background);
+    color: var(--widget-text-color);
+    padding: 12px;
+    border-radius: 12px;
+    backdrop-filter: var(--widget-backdrop-filter);
+}
+
+.widget-container:hover {
+    cursor: pointer;
+}
+
+.channel-picture-wrapper {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    flex: 0 0 64px;
+}
+
+.channel-picture {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.youtube-logo {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    width: 24px;
+    height: 24px;
+    padding: 3px;
+    border-radius: 50%;
+    background: #fff;
+    object-fit: contain;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
+}
+
+.channel-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.channel-name {
+    font-size: 18px;
+    font-weight: bold;
+    margin: 0;
+}
+
+.subscriber-count {
+    font-size: 16px;
+    color: var(--widget-muted-color);
+    font-variant-numeric: tabular-nums;
+    margin: 0;
+}
+
+.error-message {
+    color: var(--widget-error-color);
+    font-size: 14px;
+    margin-top: 6px;
+}
+
+.widget-error {
+    color: #ff4444;
+    font-family: 'Arial', sans-serif;
+    font-size: 14px;
+}
+
+/* =========================================================
+   CLEAN MINIMAL CHIPS (Concurrent Viewers & Likes)
+   ========================================================= */
+.youtube-metric-wrapper {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.youtube-likes-wrapper {
+    display: flex;
+    width: 100vw;
+    height: 100vh;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 16px 16px;
+}
+
+.video-metric-widget {
+    position: relative;
+    overflow: visible;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 104px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: var(--widget-background);
+    color: var(--widget-text-color);
+    backdrop-filter: var(--widget-backdrop-filter);
+    font-family: 'Arial', sans-serif;
+}
+
+.chip-bg-clip {
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.metric-icon-wrapper {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    color: var(--widget-text-color);
+    transition: color 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 2;
+}
+
+.metric-icon-svg {
+    display: inline-grid;
+    place-items: center;
+}
+
+.metric-icon {
+    color: currentColor;
+}
+
+.metric-count {
+    position: relative;
+    z-index: 2;
+    font-size: 20px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+}
+
+.metric-goal-suffix {
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--widget-muted-color);
+}
+
+.youtube-metric-wrapper .error-message {
+    font-size: 12px;
+}
+
+/* =========================================================
+   LIKES WIDGET: GOAL BAR, CC1+CC4 INCREASE & N2 IDLE NUDGE
+   ========================================================= */
+.youtube-likes-widget {
+    --widget-delta-color: var(--widget-nudge-color);
+    --widget-delta-ring-color: var(--widget-nudge-color);
+}
+
+.youtube-likes-widget[data-goal-reached='true'] {
+    --widget-delta-color: var(--widget-blue);
+    --widget-delta-ring-color: var(--widget-blue-solid);
+}
+
+.youtube-likes-widget.showing-delta .metric-icon-wrapper {
+    color: var(--widget-delta-color);
+}
+
+.goal-progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: var(--widget-track-bg);
+}
+
+.goal-progress-fill {
+    height: 100%;
+    background: var(--widget-accent);
+    transition: width 0.35s ease, background 0.25s ease;
+}
+
+.youtube-likes-widget[data-goal-reached='true'] .goal-progress-fill {
+    background: var(--widget-blue-solid);
+}
+
+/* CC1: Delta Peek Scroll */
+.delta-viewport {
+    position: relative;
+    height: 24px;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: flex-start;
+}
+
+.delta-reel {
+    display: flex;
+    flex-direction: column;
+    transform: translateY(0);
+    transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.youtube-likes-widget.showing-delta .delta-reel {
+    transform: translateY(-24px);
+}
+
+.delta-page {
+    height: 24px;
+    flex: 0 0 24px;
+    display: inline-flex;
+    align-items: center;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.delta-text {
+    font-weight: 800;
+    color: var(--widget-delta-color);
+}
+
+/* CC4: Icon High-Five (transform only — color synced with .showing-delta) + Sonar Ripple */
+.sonar-ripple {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid var(--widget-delta-ring-color);
+    opacity: 0;
+    pointer-events: none;
+}
+
+@keyframes sonarRipple {
+    0% {
+        transform: scale(0.7);
+        opacity: 0.9;
+    }
+
+    100% {
+        transform: scale(2.6);
+        opacity: 0;
+    }
+}
+
+@keyframes iconHighFiveTransform {
+    0% {
+        transform: scale(1) rotate(0deg);
+    }
+
+    30% {
+        transform: scale(1.28) rotate(-18deg);
+    }
+
+    65% {
+        transform: scale(1.08) rotate(8deg);
+    }
+
+    100% {
+        transform: scale(1) rotate(0deg);
+    }
+}
+
+.sonar-ripple.active {
+    animation: sonarRipple 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.metric-icon-wrapper.icon-pop {
+    animation: iconHighFiveTransform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Goal Celebration Pulse */
+@keyframes goalCelebrate {
+    0% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+    }
+
+    30% {
+        transform: scale(1.06);
+        box-shadow: 0 0 0 8px rgba(59, 130, 246, 0.4);
+    }
+
+    100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+    }
+}
+
+.youtube-likes-widget.celebrating {
+    animation: goalCelebrate 1.2s ease-out;
+}
+
+/* N2: Sparkle Twinkle Idle Nudge (2x with 10s delay on unchanged refresh) */
+.nudge-star {
+    position: absolute;
+    pointer-events: none;
+    opacity: 0;
+    color: var(--widget-nudge-color);
+    line-height: 1;
+}
+
+.nudge-star.s1 {
+    top: -8px;
+    right: -6px;
+    font-size: 12px;
+}
+
+.nudge-star.s2 {
+    top: -10px;
+    left: -5px;
+    font-size: 9px;
+}
+
+.nudge-star.s3 {
+    bottom: -5px;
+    right: -7px;
+    font-size: 9px;
+}
+
+@keyframes thumbNudgeBounce {
+    0% {
+        transform: scale(1);
+        color: var(--widget-text-color);
+    }
+
+    30% {
+        transform: scale(1.24) translateY(-2px);
+        color: var(--widget-nudge-color);
+    }
+
+    72% {
+        transform: scale(0.96);
+        color: var(--widget-nudge-color);
+    }
+
+    100% {
+        transform: scale(1);
+        color: var(--widget-text-color);
+    }
+}
+
+@keyframes sparkleTwinkle {
+    0% {
+        opacity: 0;
+        transform: scale(0.2) rotate(0deg);
+    }
+
+    35% {
+        opacity: 1;
+        transform: scale(1.2) rotate(45deg);
+    }
+
+    70% {
+        opacity: 0.9;
+        transform: scale(0.9) rotate(90deg);
+    }
+
+    100% {
+        opacity: 0;
+        transform: scale(0.2) rotate(135deg);
+    }
+}
+
+.youtube-likes-widget.nudging .metric-icon-wrapper {
+    animation: thumbNudgeBounce 0.95s ease-in-out;
+}
+
+.youtube-likes-widget.nudging .nudge-star.s1 {
+    animation: sparkleTwinkle 1.05s ease-out;
+}
+
+.youtube-likes-widget.nudging .nudge-star.s2 {
+    animation: sparkleTwinkle 1.05s 0.12s ease-out;
+}
+
+.youtube-likes-widget.nudging .nudge-star.s3 {
+    animation: sparkleTwinkle 1.05s 0.2s ease-out;
+}
